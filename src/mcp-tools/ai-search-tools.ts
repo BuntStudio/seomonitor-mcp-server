@@ -83,6 +83,7 @@ export class AiSearchTools {
           start_date: { type: 'string', description: 'Start date (YYYY-MM-DD)' },
           end_date: { type: 'string', description: 'End date (YYYY-MM-DD)' },
           group_id: { type: 'string', description: 'Optional: Specific group ID' },
+          keyword_ids: { type: 'string', description: 'Optional: Comma-separated keyword IDs. Use it when the question is about one or a few keywords: a whole group returns every keyword\'s answer and can be hundreds of KB' },
           limit: { type: 'integer', description: 'Optional: Results limit' },
           offset: { type: 'integer', description: 'Optional: Pagination offset' },
           ai_search_llm: { type: 'string', enum: ['openai', 'gemini', 'perplexity', 'claude'], description: 'Optional: Which AI Search engine to read (openai = ChatGPT). Defaults to the campaign\'s active provider. A provider the campaign has not enabled returns empty or residual rows rather than an error — check enabled_providers via seomonitor_get_ai_search_engine_performance before reading a low number as low visibility' },
@@ -204,13 +205,14 @@ export class AiSearchTools {
   }
 
   static async executeGetKeywordAiSearch(args: any, seoClient: SEOMonitorClient) {
-    const { campaign_id, start_date, end_date, group_id, limit, offset, content_encoding, include_raw_content, ai_search_llm } = args;
+    const { campaign_id, start_date, end_date, group_id, keyword_ids, limit, offset, content_encoding, include_raw_content, ai_search_llm } = args;
     // The API only returns stored HTML when skip_html is explicitly false; the
     // default omits the flag and every content field comes back empty.
     const result = await seoClient.getKeywordAiSearch(campaign_id, {
       startDate: start_date,
       endDate: end_date,
       groupId: group_id,
+      keywordIds: keyword_ids != null ? String(keyword_ids) : undefined,
       limit,
       offset,
       contentEncoding: content_encoding,
