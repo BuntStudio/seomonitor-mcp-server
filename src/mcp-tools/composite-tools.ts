@@ -110,6 +110,15 @@ function hasAioPresence(keyword: any, device: string): boolean {
     || keyword?.ai_overview?.[device]?.my_brand_present === true;
 }
 
+// /keywords returns opportunity as { score, difficulty, ... } where score is a
+// numeric string ("8"), 0, or "N/A" when no score exists; null means no score.
+function opportunityScore(keyword: any): number | null {
+  const score = keyword?.opportunity?.score;
+  if (score == null || score === '' || score === 'N/A') return null;
+  const n = Number(score);
+  return Number.isFinite(n) ? n : null;
+}
+
 function keywordBrandFlag(keyword: any): boolean | undefined {
   if (typeof keyword?.brand === 'boolean') return keyword.brand;
   if (typeof keyword?.is_brand === 'boolean') return keyword.is_brand;
@@ -218,6 +227,7 @@ async function fetchAllKeywords(
       startDate,
       endDate,
       groupId: args.group_id,
+      device: args.device,
       ...keywordFilterOptions(args),
       limit: pageSize,
       offset,
@@ -283,7 +293,7 @@ export class CompositeTools {
           not_ranking: { type: 'boolean', description: 'Optional: true means only keywords not ranking at the tracked depth' },
           volume_min: { type: 'number', description: 'Optional: Minimum search volume' },
           volume_max: { type: 'number', description: 'Optional: Maximum search volume' },
-          opportunity_min: { type: 'number', description: 'Optional: Minimum opportunity score' },
+          opportunity_min: { type: 'number', description: 'Optional: Minimum opportunity score (0-10, for the requested device). Keywords without a score (N/A) are excluded' },
           serp_feature: { type: 'string', description: 'Optional: SERP feature code, e.g. AIO, PAA, IMG, VID, ADT' },
           rank_band: { type: 'string', description: 'Optional: Rank band, e.g. top_3, top_10, top_20, outside_top_20, not_ranking' },
           brand: { type: 'boolean', description: 'Optional: Filter brand-only keywords when true, non-brand keywords when false' },
@@ -519,7 +529,10 @@ export class CompositeTools {
       const vol = k.search_data?.search_volume;
       if (volumeMin != null && !(typeof vol === 'number' && vol >= volumeMin)) return false;
       if (volumeMax != null && !(typeof vol === 'number' && vol <= volumeMax)) return false;
-      if (opportunityMin != null && !(typeof k.opportunity === 'number' && k.opportunity >= opportunityMin)) return false;
+      if (opportunityMin != null) {
+        const score = opportunityScore(k);
+        if (!(score != null && score >= opportunityMin)) return false;
+      }
       if (serpFeature && !hasSerpFeature(k, device, serpFeature)) return false;
       const keywordBrand = keywordBrandFlag(k);
       if (brand != null && keywordBrand != null && keywordBrand !== brand) return false;
@@ -542,7 +555,7 @@ export class CompositeTools {
     const sortKey = (k: any) => {
       if (orderBy === 'search_volume') return k.search_data?.search_volume ?? null;
       if (orderBy === 'rank') return k.ranking_data?.[device]?.rank ?? null;
-      if (orderBy === 'opportunity') return k.opportunity ?? null;
+      if (orderBy === 'opportunity') return opportunityScore(k);
       if (orderBy === 'keyword') return k.keyword ?? null;
       return null;
     };
