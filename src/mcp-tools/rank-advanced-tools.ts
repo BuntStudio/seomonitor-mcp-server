@@ -1,19 +1,29 @@
 import { SEOMonitorClient } from '../clients/seomonitor-client.js';
 
 /**
- * Merge consecutive days whose data is identical into one { from, to, ... }
+ * Merge consecutive days whose data is identical into one { from, to, days, ... }
  * period. AIO links and SERP features rarely change day to day, so a 28-day
- * window repeats the same record ~28 times per keyword and device.
+ * window repeats the same record ~28 times per keyword and device. Only
+ * calendar-adjacent dates merge: some endpoints (e.g. /keywords/aio) list only
+ * the dates that had data, and a gap must not be folded into a period.
  */
+function nextDay(date: string): string {
+  const d = new Date(`${date}T00:00:00Z`);
+  d.setUTCDate(d.getUTCDate() + 1);
+  return d.toISOString().slice(0, 10);
+}
+
 function collapseUnchangedDays(days: Array<{ date: string; [key: string]: any }>): any[] {
   const periods: any[] = [];
   let previous: string | null = null;
   for (const { date, ...rest } of [...days].sort((a, b) => a.date.localeCompare(b.date))) {
     const signature = JSON.stringify(rest);
-    if (signature === previous) {
-      periods[periods.length - 1].to = date;
+    const last = periods[periods.length - 1];
+    if (last && signature === previous && nextDay(last.to) === date) {
+      last.to = date;
+      last.days += 1;
     } else {
-      periods.push({ from: date, to: date, ...rest });
+      periods.push({ from: date, to: date, days: 1, ...rest });
       previous = signature;
     }
   }
@@ -87,7 +97,7 @@ export class RankAdvancedTools {
       name: 'seomonitor_get_serp_feature_presence',
       title: 'Get SERP Feature Presence',
       annotations: { title: 'Get SERP Feature Presence', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-      description: 'SERP feature presence per keyword over time, on desktop and mobile. Consecutive days with identical features are merged into one period: serp_data is a list of { from, to, desktop, mobile } entries.',
+      description: 'SERP feature presence per keyword over time, on desktop and mobile. Consecutive days with identical features are merged into one period: serp_data is a list of { from, to, days, desktop, mobile } entries, where days is the number of dates in the period.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -179,7 +189,7 @@ export class RankAdvancedTools {
       name: 'seomonitor_get_keyword_ai_overview',
       title: 'Get Keyword AI Overview',
       annotations: { title: 'Get Keyword AI Overview', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-      description: 'AI Overview presence per keyword over time: cited links, whether the brand is present, and the AI Overview rank. Consecutive days with identical data are merged into one period: sge_widget_data.<device> is a list of { from, to, links, brand_presence, brand_presence_any, rank } entries.',
+      description: 'AI Overview presence per keyword over time: cited links, whether the brand is present, and the AI Overview rank. Only dates with an AI Overview are listed, and consecutive dates with identical data are merged into one period: sge_widget_data.<device> is a list of { from, to, days, links, brand_presence, brand_presence_any, rank } entries. days is the number of AI Overview dates in the period; sum days to count AI Overview days (dates missing between periods had no AI Overview).',
       inputSchema: {
         type: 'object',
         properties: {
