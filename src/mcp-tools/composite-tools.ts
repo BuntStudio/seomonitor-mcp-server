@@ -265,7 +265,8 @@ export class CompositeTools {
         type: 'object',
         properties: {
           campaign_id: { type: 'integer', description: 'Required campaign ID' },
-          metric: { type: 'string', enum: [...TOP_KEYWORD_METRICS], description: 'Required: Metric to rank by: volume, rank, opportunity, yoy, or rank_trend' },
+          metric: { type: 'string', enum: [...TOP_KEYWORD_METRICS], description: 'Required: Metric to rank by: volume, rank, opportunity, yoy, or rank_trend. rank_trend orders like the app Trend column: by visibility impact of the rank change (close variations count as 0 impact), ties broken by rank change' },
+          device: { type: 'string', enum: ['desktop', 'mobile'], description: 'Optional: Device whose ranks drive rank, rank_trend and opportunity ordering. Default desktop' },
           n: { type: 'integer', description: 'Optional: How many keywords to return. Default 10, max 50' },
           direction: { type: 'string', enum: [...DIRECTIONS], description: 'Optional: "top" means best, "bottom" means worst. Default top' },
           group_id: { type: 'string', description: 'Optional: Keyword group ID' },
@@ -456,6 +457,7 @@ export class CompositeTools {
       endDate,
       search: args.search,
       groupId: args.group_id,
+      device: args.device === 'mobile' ? 'mobile' : undefined,
       orderBy,
       orderDirection,
       limit,

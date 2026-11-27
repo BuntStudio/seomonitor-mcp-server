@@ -56,7 +56,7 @@ export class RankTrackingTools {
           },
           order_by: {
             type: 'string',
-            description: 'Optional: Sort field (keyword, search_volume, year-over-year, rank, rank_trend, rank_trend_impact, opportunity)',
+            description: 'Optional: Sort field (keyword, search_volume, year-over-year, rank, rank_trend, rank_trend_impact, opportunity). rank_trend and rank_trend_impact both order like the app Trend column: by visibility impact of the rank change on the requested device (close variations count as 0 impact), ties broken by rank change',
           },
           order_direction: {
             type: 'string',
