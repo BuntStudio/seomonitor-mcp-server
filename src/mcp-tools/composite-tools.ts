@@ -300,8 +300,10 @@ export class CompositeTools {
           brand: { type: 'boolean', description: 'Optional: Filter brand-only keywords when true, non-brand keywords when false' },
           aio_presence: { type: 'boolean', description: 'Optional: Filter by Google AI Overview SERP presence. Different from in_aio, which is brand presence in the AI Overview' },
           ais_presence: { type: 'boolean', description: 'Optional: Filter by AI Search presence/citations across ChatGPT/Gemini/Perplexity/Claude' },
-          in_aio: { type: 'boolean', description: 'Optional: Keep keywords where ANY brand is named in the AI Overview — not necessarily this campaign\'s brand. Like every AIO/AIS filter here it reads the state as of the window\'s end date, not per-date history, so the matched count does not change with the range; for per-date AIO history use seomonitor_get_daily_keyword_ranks_ai_overview' },
-          in_ai_search: { type: 'boolean', description: 'Optional: Filter by AI Search brand presence across ChatGPT/Perplexity/Gemini/Claude' },
+          in_aio: { type: 'boolean', description: 'Optional: Keep keywords where ANY brand is named in the AI Overview — not necessarily this campaign\'s brand. Use my_brand_in_aio for the campaign\'s own brand. Like every AIO/AIS filter here it reads the state as of the window\'s end date, not per-date history, so the matched count does not change with the range; for per-date AIO history use seomonitor_get_daily_keyword_ranks_ai_overview' },
+          in_ai_search: { type: 'boolean', description: 'Optional: Keep keywords where ANY brand is named in the AI Search answer (ChatGPT/Perplexity/Gemini/Claude) — not necessarily this campaign\'s brand. Use my_brand_in_ai_search for the campaign\'s own brand' },
+          my_brand_in_aio: { type: 'boolean', description: 'Optional: Keep keywords where this campaign\'s brand is named in the AI Overview (on the requested device). Same end-date state as in_aio' },
+          my_brand_in_ai_search: { type: 'boolean', description: 'Optional: Keep keywords where this campaign\'s brand is named in the AI Search answer. Same end-date state as in_ai_search' },
           only_main_keywords: { type: 'boolean', description: 'Optional: true drops close variations (rows whose main_keyword_id is set) so counts match the app, whose Strategy-page cards count main keywords only. Default false — the full listing includes close variations, so an unfiltered count reads higher than the app card' },
           group_id: { type: 'string', description: 'Optional: Keyword group ID' },
           device: { type: 'string', enum: [...DEVICE_VALUES], description: 'Optional: Device for rank/SERP/AIO filters. Default desktop. The campaign may track this device to a shallower depth than the other — check primary_device and max_tracked_position_desktop/mobile from seomonitor_get_tracked_campaigns before reading a device comparison' },
@@ -505,6 +507,8 @@ export class CompositeTools {
     const aisPresence = asBoolean(args.ais_presence);
     const inAio = asBoolean(args.in_aio);
     const inAiSearch = asBoolean(args.in_ai_search);
+    const myBrandInAio = asBoolean(args.my_brand_in_aio);
+    const myBrandInAiSearch = asBoolean(args.my_brand_in_ai_search);
     const onlyMainKeywords = asBoolean(args.only_main_keywords);
     // The API reports "not ranking" as the tracked depth cap (e.g. 101), so the
     // max observed rank marks the not-ranking sentinel.
@@ -546,6 +550,10 @@ export class CompositeTools {
       if (inAio === false && k.ai_overview?.[device]?.any_brand_present === true) return false;
       if (inAiSearch === true && k.ai_search?.any_brand_presence !== true) return false;
       if (inAiSearch === false && k.ai_search?.any_brand_presence === true) return false;
+      if (myBrandInAio === true && k.ai_overview?.[device]?.my_brand_present !== true) return false;
+      if (myBrandInAio === false && k.ai_overview?.[device]?.my_brand_present === true) return false;
+      if (myBrandInAiSearch === true && k.ai_search?.my_brand_presence !== true) return false;
+      if (myBrandInAiSearch === false && k.ai_search?.my_brand_presence === true) return false;
       return true;
     });
 
@@ -590,9 +598,14 @@ export class CompositeTools {
       opportunity: k.opportunity ?? null,
       brand: keywordBrandFlag(k) ?? null,
       aio_presence: hasAioPresence(k, device),
-      ais_presence: k.ai_search?.any_brand_presence ?? k.ai_search?.my_brand_presence ?? null,
+      // Same rule as the ais_presence filter: either flag true. `any ?? my` never read my (any is always a boolean).
+      ais_presence: k.ai_search?.any_brand_presence == null && k.ai_search?.my_brand_presence == null
+        ? null
+        : (k.ai_search?.any_brand_presence === true || k.ai_search?.my_brand_presence === true),
       in_aio: k.ai_overview?.[device]?.any_brand_present ?? null,
       in_ai_search: k.ai_search?.any_brand_presence ?? null,
+      my_brand_in_aio: k.ai_overview?.[device]?.my_brand_present ?? null,
+      my_brand_in_ai_search: k.ai_search?.my_brand_presence ?? null,
     }));
 
     return fitPagedResult((page: any[]) => ({
@@ -611,6 +624,8 @@ export class CompositeTools {
         ais_presence: aisPresence,
         in_aio: inAio,
         in_ai_search: inAiSearch,
+        my_brand_in_aio: myBrandInAio,
+        my_brand_in_ai_search: myBrandInAiSearch,
         group_id: args.group_id,
         device,
       },
