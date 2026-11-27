@@ -57,7 +57,7 @@ export class AiOverviewTools {
       name: 'seomonitor_get_daily_group_visibility_ai_overview_mentions',
       title: 'Get Daily Group Visibility AI Overview Mentions',
       annotations: { title: 'Get Daily Group Visibility AI Overview Mentions', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-      description: 'Daily group visibility for brand mentions inside AI Overview (AIO) results. Response per date: aio_mentions_visibility with separate desktop and mobile values, each a 0-1 fraction of the group\'s search volume (0.53 = 53%).',
+      description: 'Daily group visibility for brand mentions inside AI Overview (AIO) results. Response per date: aio_mentions_visibility with separate desktop and mobile values, each a 0-1 fraction (0.53 = 53%). For the campaign\'s own site it is the share of the group\'s search volume whose AI Overview names the brand. With domain set it is a different ratio: search volume of keywords whose AI Overview names that competitor, divided by search volume of keywords whose AI Overview names any brand that day. The two are not comparable. On small groups the competitor value swings between 0 and 1 (a few keywords with a branded AI Overview, all naming the competitor), and competitors named in the same AI Overviews get identical values.',
       inputSchema: {
         type: 'object',
         properties: {
@@ -66,7 +66,7 @@ export class AiOverviewTools {
           end_date: { type: 'string', description: 'End date (YYYY-MM-DD)' },
           group_id: { type: 'integer', description: 'Optional: Specific group ID' },
           keyword_ids: { type: 'string', description: 'Optional: Specific keyword IDs (comma-separated)' },
-          domain: { type: 'string', description: 'Optional: Competitor domain to calculate visibility for instead of the campaign\'s own site. Competitor visibility is computed day by day and is slow on large campaigns: request about a month per call and query competitors one at a time, not in parallel.' },
+          domain: { type: 'string', description: 'Optional: Competitor domain to calculate visibility for instead of the campaign\'s own site (see the description for how that ratio differs). Competitor visibility is computed day by day and is slow on large campaigns: request about a month per call and query competitors one at a time, not in parallel.' },
           limit: { type: 'integer', description: 'Optional: Results limit (default 100, max 1000)' },
           offset: { type: 'integer', description: 'Optional: Pagination offset' },
         },
