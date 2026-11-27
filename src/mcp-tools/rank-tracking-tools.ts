@@ -164,7 +164,7 @@ export class RankTrackingTools {
       name: 'seomonitor_get_group_data',
       title: 'Get Group Data',
       annotations: { title: 'Get Group Data', readOnlyHint: true, destructiveHint: false, openWorldHint: false },
-      description: 'Group-level performance metrics',
+      description: 'Group-level performance metrics, computed like the app: over main keywords and their close variations. percentage_clicks is the share of clicks on organic results on end_date',
       inputSchema: {
         type: 'object',
         properties: {

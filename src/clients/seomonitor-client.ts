@@ -275,6 +275,8 @@ export class SEOMonitorClient {
     
     if (options?.startDate) params.append('start_date', options.startDate);
     if (options?.endDate) params.append('end_date', options.endDate);
+    // The app's group metrics include close variations; the API default (parents) is kept for old integrations.
+    params.append('keyword_scope', 'with_children');
 
     const response = await this.client.get(`/rank-tracker/v3.0/groups/data?${params}`);
     return response.data;
